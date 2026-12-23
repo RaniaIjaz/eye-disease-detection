@@ -60,6 +60,107 @@ computed results are stored in `docs/results/baseline_metrics.json`. The values
 above are newly computed comparison results, not recovered results from the
 missing historical model file.
 
+## External test on APTOS 2019
+
+The saved model was tested without any changes on the 3,662 labelled training
+images of APTOS 2019, using the Hugging Face copy `bumbledeep/aptos`. That copy
+was already resized to 224 × 224. `label_code` 0 means no diabetic retinopathy
+(DR), and 1–4 means DR. An image counts as DR only when the model's top class is
+`diabetic_retinopathy`. ROC-AUC uses the predicted DR probability. Ranges in
+brackets are 95% bootstrap intervals (2,000 image resamples). Before the test,
+the original result was reproduced exactly: 476 of 631 correct, or 75.4%.
+
+The Hugging Face images are stretched. In the median image, the retina's
+width is 0.75 of its height, against 1.00 in the training data, which fits 4:3
+photos squashed into a square. The colours were not filtered. The model was
+trained only on round retinas, so results on the stretched images mostly show
+the effect of the distortion. **The shape-corrected result is therefore the
+main result.** For the correction, each image was resized so that its retina is
+round again; 3,147 images were corrected. The shape fit failed on 513 images,
+which were left stretched. The table also gives the corrected result on only
+the 3,147 images where the fit worked, and the result on the images as
+supplied.
+
+**Duplicate check:** 2 APTOS images were removed. The rule compared each APTOS
+image with every image in the original dataset, using a 256-bit perceptual hash
+of the cropped retina. The cut-off was 26 bits, set from simulated copies of the
+original dataset's own images. On visual inspection, even these two pairs show
+different eyes, so no real overlap was found. An earlier rule, a 64-bit hash of
+the whole image, would have removed 1,129 images. All of the closest pairs it
+found were different eyes, so it was not used.
+
+| DR vs not DR | Original test split | **APTOS shape-corrected (main)** | APTOS shape-corrected, fit worked only | APTOS as supplied (stretched) |
+|---|---:|---:|---:|---:|
+| Images (DR / not DR) | 631 (164 / 467) | 3,660 (1,857 / 1,803) | 3,147 (1,351 / 1,796) | 3,660 (1,857 / 1,803) |
+| Recall | 92.1% (87.7–96.2) | **46.3% (44.1–48.6)** | 59.2% (56.7–61.9) | 8.9% (7.7–10.3) |
+| Specificity | 98.9% (97.9–99.8) | **85.4% (83.7–86.9)** | 85.3% (83.7–86.9) | 92.6% (91.3–93.7) |
+| Precision | 96.8% (93.8–99.4) | **76.5% (74.0–79.1)** | 75.2% (72.6–77.6) | 55.3% (50.0–60.9) |
+| F1 | 94.4% (91.6–96.8) | **57.7% (55.6–59.9)** | 66.3% (64.2–68.5) | 15.4% (13.4–17.5) |
+| ROC-AUC | 0.994 (0.987–0.999) | **0.685 (0.668–0.702)** | 0.751 (0.734–0.768) | 0.490 (0.470–0.510) |
+
+On the original split, specificity on the normal images alone was 98.1%
+(95.8–100).
+
+The shape fit failed far more often on DR images: 506 of the 513 failures are
+DR and only 7 are no-DR. The "fit worked only" column is therefore not a random
+subset. It leaves out about a quarter of the DR images, so its higher recall
+may partly reflect which images were dropped.
+
+The "as supplied" result is affected by the stretched images. On them, the
+model separates DR from non-DR no better than chance, and it labels most images
+glaucoma or normal. Correcting the shape alone raises ROC-AUC from 0.49 to
+0.69. This shows how sensitive the model is to the retina's shape, so the "as
+supplied" column should not be read as the model's external performance.
+
+| APTOS recall by grade | Shape-corrected (main) | Fit worked only | As supplied |
+|---|---:|---:|---:|
+| Grade 1, mild | 48.6% (43.6–53.7), n=370 | 50.9% (45.6–56.3), n=342 | 5.4% (3.2–7.7) |
+| Grade 2, moderate | 43.5% (40.7–46.8), n=999 | 60.9% (57.1–64.8), n=637 | 10.8% (9.0–12.9) |
+| Grade 3, severe | 54.4% (47.6–61.3), n=193 | 66.5% (59.0–73.9), n=158 | 8.3% (4.4–12.2) |
+| Grade 4, proliferative | 47.5% (41.8–53.3), n=295 | 62.1% (55.8–68.8), n=214 | 7.5% (4.6–10.5) |
+
+| APTOS images per predicted class | Cataract | Diabetic retinopathy | Glaucoma | Normal |
+|---|---:|---:|---:|---:|
+| Shape-corrected (main) | 95 | 1,124 | 1,369 | 1,072 |
+| Fit worked only | 90 | 1,064 | 1,080 | 913 |
+| As supplied | 52 | 300 | 1,546 | 1,762 |
+
+The model does not hold up well on this external data. With the shape
+corrected, it finds about half of the DR cases: 46% of all DR images, and 59%
+of those where the correction worked. It also wrongly flags about 15% of eyes
+without DR, and ROC-AUC falls from 0.994 to 0.69–0.75. Recall shows no clear
+rise from mild to severe grades, and many APTOS images were classified as
+glaucoma. This fits the earlier limitation that the DR class may be recognised
+partly by characteristics of its source images, but this test cannot prove the
+cause.
+
+Limitations of this test:
+
+- Whoever made the Hugging Face copy had already resized the images to
+  224 × 224 and stretched them. The shape correction estimates each image's
+  original proportions from the retina's edge and adds another resize, so
+  neither APTOS column exactly matches the original APTOS photos.
+- 513 images could not be shape-corrected and are still stretched in the main
+  column. 506 of them are DR images.
+- APTOS was graded only for DR. An APTOS image with no DR may still show
+  another eye disease, such as glaucoma or cataract. Such predictions on
+  no-DR images count as correct negatives without being checked.
+- DR is much more common in APTOS (51%) than in the original test split (26%),
+  so precision is not directly comparable between them.
+- In the original split, the non-DR images include cataract and glaucoma.
+  APTOS non-DR images are mostly eyes without DR.
+- APTOS has no patient IDs, so the bootstrap treats every image as
+  independent, and the intervals may be too narrow.
+- A perceptual-hash duplicate check can miss copies that were cropped or
+  processed differently.
+- APTOS is a single external source.
+
+Reproduce with `python evaluate_external_aptos.py --shape-corrected`. This
+requires `pyarrow`. The metrics, prediction file and plots are in
+`docs/results/external_aptos/`. Figures that show APTOS images are not saved
+unless `--save-image-figures` is given, because the APTOS images may not be
+shareable.
+
 ## Patient grouping
 
 Patient IDs were inferred only when a filename stem matched
@@ -149,6 +250,7 @@ limitations. See [RUNNING.md](RUNNING.md) for reproducible commands.
 ```text
 .
 ├── train_eye_cnn.py
+├── evaluate_external_aptos.py
 ├── requirements.txt
 ├── MODEL_CARD.md
 ├── RUNNING.md
@@ -161,5 +263,6 @@ limitations. See [RUNNING.md](RUNNING.md) for reproducible commands.
     ├── evaluation_metrics.json
     ├── confusion_matrix_normalized.png
     ├── gradcam_examples.png
+    ├── external_aptos/
     └── ...
 ```

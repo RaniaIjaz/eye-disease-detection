@@ -1,0 +1,503 @@
+{
+  "class_names": [
+    "cataract",
+    "diabetic_retinopathy",
+    "glaucoma",
+    "normal"
+  ],
+  "model": {
+    "file": "models/best_eye_disease_cnn.keras",
+    "sha256": "97cda9d242a8de288f62530ee448ebbf974b8ac33f9f3ca98c7e941d5b5673f2",
+    "matches_readme": true
+  },
+  "byte_preprocessing_check": {
+    "images_compared": 16,
+    "bit_identical": true
+  },
+  "reproduction": {
+    "test_images": 631,
+    "correct": 476,
+    "accuracy": 0.7543581616481775,
+    "expected_correct": 476,
+    "expected_accuracy": 0.7543581616481775,
+    "matches": true
+  },
+  "aptos_source": {
+    "file": "data/aptos2019/train-00000-of-00001.parquet",
+    "sha256": "a22635cd82e381f316e62bbbfb6c4b7bdcf68872885a4752813b857792a2fe3f",
+    "rows": 3662,
+    "label_code_counts": {
+      "0": 1805,
+      "1": 370,
+      "2": 999,
+      "3": 193,
+      "4": 295
+    },
+    "label_names": {
+      "0": "no_diabetic_retinopathy",
+      "1": "mild_retinopathy",
+      "2": "moderate_retinopathy",
+      "3": "severe_retinopathy",
+      "4": "proliferative_retinopathy"
+    },
+    "image_formats": {
+      "PNG": 3662
+    },
+    "image_sizes": {
+      "224x224": 3662
+    }
+  },
+  "shape_check": {
+    "method": "axis-aligned ellipse fitted to the retina edge (pixels brighter than 20/255), ignoring edge points cut off by the image border; 1.0 means round. The bounding-box ratio uses only images whose whole retina is inside the frame.",
+    "aptos": {
+      "images": 3662,
+      "ellipse_fit_failed": 513,
+      "ellipse_width_to_height": {
+        "count": 3149,
+        "median": 0.7557551440154623,
+        "q1": 0.717805149798744,
+        "q3": 0.9950913470065265,
+        "share_off_by_more_than_5_percent": 0.6906954588758336
+      },
+      "full_circle_bbox_width_to_height": {
+        "count": 532,
+        "median": 0.746268656716418,
+        "q1": 0.7425742574257426,
+        "q3": 0.746268656716418,
+        "share_off_by_more_than_5_percent": 1.0
+      }
+    },
+    "own_dataset": {
+      "images": 4217,
+      "ellipse_fit_failed": 358,
+      "ellipse_width_to_height": {
+        "count": 3859,
+        "median": 1.0003353066160738,
+        "q1": 0.9950912945737957,
+        "q3": 1.003312814538572,
+        "share_off_by_more_than_5_percent": 0.14718839077481213
+      },
+      "full_circle_bbox_width_to_height": {
+        "count": 1325,
+        "median": 1.0,
+        "q1": 1.0,
+        "q3": 1.0021008403361344,
+        "share_off_by_more_than_5_percent": 0.16830188679245284
+      }
+    }
+  },
+  "duplicate_check": {
+    "first_rule_rejected": {
+      "rule": "whole-image 64-bit pHash within 8 bits",
+      "would_remove": 1129,
+      "why_rejected": "the 12 closest pairs it found were all different eyes; whole-image hashes of fundus photos mostly encode the round disc on black"
+    },
+    "second_cutoff_rejected": {
+      "rule": "retina-crop pHash within the largest positive-control distance (60 bits)",
+      "would_remove": 1445,
+      "own_images_matching_another_own_image": 0.8622243300924828,
+      "why_rejected": "a few outlier controls set the cut-off; at that distance most own images match some other own image, and the closest APTOS pairs are different eyes"
+    },
+    "rule": "256-bit pHash of the retina crop; an APTOS image is removed if any own-dataset image is within the cut-off",
+    "cutoff_bits": 26,
+    "cutoff_source": "95th percentile of the distances between 200 positive controls (own images framed 4:3 and squashed to 224x224 PNG) and their originals",
+    "positive_controls": {
+      "count": 200,
+      "distance_to_original_median": 10.0,
+      "distance_to_original_p95": 26,
+      "distance_to_original_max": 60,
+      "share_within_cutoff": 0.955,
+      "nearest_image_is_original": 0.945
+    },
+    "own_dataset_false_match_check": {
+      "images": 4217,
+      "closest_other_image_median": 46.0,
+      "share_within_cutoff": 0.14133270097225517,
+      "note": "includes 2 known exact-duplicate pairs and left/right eyes of one patient"
+    },
+    "own_dataset_images_compared": 4217,
+    "own_dataset_root": ".cache/eye_dataset/extracted/dataset",
+    "aptos_images": 3662,
+    "removed": 2,
+    "kept": 3660,
+    "removed_by_label_code": {
+      "0": 2
+    },
+    "aptos_closest_distance": {
+      "min": 26,
+      "p1": 36.0,
+      "median": 66.0
+    }
+  },
+  "shape_correction": {
+    "method": "each image resized (bicubic, short axis enlarged) so its fitted ellipse becomes a circle, then passed through the unchanged preprocessing",
+    "images_corrected": 3147,
+    "images_left_unchanged_fit_failed": 513
+  },
+  "decision_rule": "positive = top (argmax) class is diabetic_retinopathy; ROC-AUC uses P(diabetic_retinopathy)",
+  "bootstrap": {
+    "resamples": 2000,
+    "seed": 42,
+    "interval": "95% percentile, images resampled with replacement"
+  },
+  "results": {
+    "original_test_split": {
+      "images": 631,
+      "dr_positive": 164,
+      "dr_negative": 467,
+      "confusion": {
+        "tp": 151,
+        "fn": 13,
+        "tn": 462,
+        "fp": 5
+      },
+      "metrics": {
+        "recall": {
+          "value": 0.9207317073170732,
+          "ci95_low": 0.876541394335512,
+          "ci95_high": 0.9620253164556962
+        },
+        "specificity": {
+          "value": 0.9892933618843683,
+          "ci95_low": 0.9792067171774285,
+          "ci95_high": 0.997872340425532
+        },
+        "precision": {
+          "value": 0.967948717948718,
+          "ci95_low": 0.9383540503974294,
+          "ci95_high": 0.9935483870967742
+        },
+        "f1": {
+          "value": 0.94375,
+          "ci95_low": 0.9163879598662207,
+          "ci95_high": 0.967948717948718
+        },
+        "roc_auc": {
+          "value": 0.9939416096516425,
+          "ci95_low": 0.986703491809704,
+          "ci95_high": 0.9989975135040239
+        },
+        "specificity_normal_only": {
+          "value": 0.9813664596273292,
+          "ci95_low": 0.9580366922234392,
+          "ci95_high": 1.0
+        }
+      },
+      "predicted_class_counts": {
+        "cataract": 141,
+        "diabetic_retinopathy": 156,
+        "glaucoma": 233,
+        "normal": 101
+      }
+    },
+    "aptos": {
+      "images": 3660,
+      "dr_positive": 1857,
+      "dr_negative": 1803,
+      "confusion": {
+        "tp": 166,
+        "fn": 1691,
+        "tn": 1669,
+        "fp": 134
+      },
+      "metrics": {
+        "recall": {
+          "value": 0.08939149165320409,
+          "ci95_low": 0.07700605658638757,
+          "ci95_high": 0.1025512299764798
+        },
+        "specificity": {
+          "value": 0.9256794231835829,
+          "ci95_low": 0.9129198447900787,
+          "ci95_high": 0.9374313940724479
+        },
+        "precision": {
+          "value": 0.5533333333333333,
+          "ci95_low": 0.4999600638977636,
+          "ci95_high": 0.609271523178808
+        },
+        "f1": {
+          "value": 0.15391747797867408,
+          "ci95_low": 0.1343858971702206,
+          "ci95_high": 0.1752156150703586
+        },
+        "roc_auc": {
+          "value": 0.4896219458325156,
+          "ci95_low": 0.4695547855469719,
+          "ci95_high": 0.509996068220833
+        },
+        "recall_grade_1": {
+          "value": 0.05405405405405406,
+          "ci95_low": 0.03216671082985224,
+          "ci95_high": 0.07731993127147767
+        },
+        "recall_grade_2": {
+          "value": 0.10810810810810811,
+          "ci95_low": 0.08989789196310935,
+          "ci95_high": 0.12886678311936042
+        },
+        "recall_grade_3": {
+          "value": 0.08290155440414508,
+          "ci95_low": 0.044426229508196725,
+          "ci95_high": 0.1218333690808131
+        },
+        "recall_grade_4": {
+          "value": 0.07457627118644068,
+          "ci95_low": 0.04589913652859467,
+          "ci95_high": 0.10526794258373202
+        }
+      },
+      "predicted_class_counts": {
+        "cataract": 52,
+        "diabetic_retinopathy": 300,
+        "glaucoma": 1546,
+        "normal": 1762
+      },
+      "grade_by_predicted_class": {
+        "0": {
+          "cataract": 39,
+          "diabetic_retinopathy": 134,
+          "glaucoma": 757,
+          "normal": 873
+        },
+        "1": {
+          "cataract": 2,
+          "diabetic_retinopathy": 20,
+          "glaucoma": 103,
+          "normal": 245
+        },
+        "2": {
+          "cataract": 9,
+          "diabetic_retinopathy": 108,
+          "glaucoma": 463,
+          "normal": 419
+        },
+        "3": {
+          "cataract": 1,
+          "diabetic_retinopathy": 16,
+          "glaucoma": 92,
+          "normal": 84
+        },
+        "4": {
+          "cataract": 1,
+          "diabetic_retinopathy": 22,
+          "glaucoma": 131,
+          "normal": 141
+        }
+      },
+      "images_per_grade": {
+        "0": 1803,
+        "1": 370,
+        "2": 999,
+        "3": 193,
+        "4": 295
+      }
+    },
+    "aptos_shape_corrected": {
+      "images": 3660,
+      "dr_positive": 1857,
+      "dr_negative": 1803,
+      "confusion": {
+        "tp": 860,
+        "fn": 997,
+        "tn": 1539,
+        "fp": 264
+      },
+      "metrics": {
+        "recall": {
+          "value": 0.4631125471190092,
+          "ci95_low": 0.44108031343240345,
+          "ci95_high": 0.48611867174741424
+        },
+        "specificity": {
+          "value": 0.8535773710482529,
+          "ci95_low": 0.8366009426637359,
+          "ci95_high": 0.8686592556343927
+        },
+        "precision": {
+          "value": 0.7651245551601423,
+          "ci95_low": 0.7399609821856622,
+          "ci95_high": 0.7905743321596491
+        },
+        "f1": {
+          "value": 0.5769875880576988,
+          "ci95_low": 0.5563176592053175,
+          "ci95_high": 0.5987601596316072
+        },
+        "roc_auc": {
+          "value": 0.6850708939298502,
+          "ci95_low": 0.6675891704001817,
+          "ci95_high": 0.7022425520480616
+        },
+        "recall_grade_1": {
+          "value": 0.4864864864864865,
+          "ci95_low": 0.436494420656546,
+          "ci95_high": 0.5365953892415636
+        },
+        "recall_grade_2": {
+          "value": 0.43543543543543545,
+          "ci95_low": 0.4067281626506024,
+          "ci95_high": 0.46753770423125257
+        },
+        "recall_grade_3": {
+          "value": 0.5440414507772021,
+          "ci95_low": 0.47595439189189187,
+          "ci95_high": 0.6127450980392157
+        },
+        "recall_grade_4": {
+          "value": 0.4745762711864407,
+          "ci95_low": 0.41812435500516,
+          "ci95_high": 0.5331375502008031
+        }
+      },
+      "predicted_class_counts": {
+        "cataract": 95,
+        "diabetic_retinopathy": 1124,
+        "glaucoma": 1369,
+        "normal": 1072
+      },
+      "grade_by_predicted_class": {
+        "0": {
+          "cataract": 34,
+          "diabetic_retinopathy": 264,
+          "glaucoma": 662,
+          "normal": 843
+        },
+        "1": {
+          "cataract": 15,
+          "diabetic_retinopathy": 180,
+          "glaucoma": 149,
+          "normal": 26
+        },
+        "2": {
+          "cataract": 34,
+          "diabetic_retinopathy": 435,
+          "glaucoma": 385,
+          "normal": 145
+        },
+        "3": {
+          "cataract": 1,
+          "diabetic_retinopathy": 105,
+          "glaucoma": 65,
+          "normal": 22
+        },
+        "4": {
+          "cataract": 11,
+          "diabetic_retinopathy": 140,
+          "glaucoma": 108,
+          "normal": 36
+        }
+      },
+      "images_per_grade": {
+        "0": 1803,
+        "1": 370,
+        "2": 999,
+        "3": 193,
+        "4": 295
+      }
+    },
+    "aptos_shape_corrected_fit_ok": {
+      "images": 3147,
+      "dr_positive": 1351,
+      "dr_negative": 1796,
+      "confusion": {
+        "tp": 800,
+        "fn": 551,
+        "tn": 1532,
+        "fp": 264
+      },
+      "metrics": {
+        "recall": {
+          "value": 0.5921539600296077,
+          "ci95_low": 0.5671191120437351,
+          "ci95_high": 0.61933157199829
+        },
+        "specificity": {
+          "value": 0.8530066815144766,
+          "ci95_low": 0.8367001667890965,
+          "ci95_high": 0.868734484729388
+        },
+        "precision": {
+          "value": 0.7518796992481203,
+          "ci95_low": 0.7255976612802726,
+          "ci95_high": 0.776151320570808
+        },
+        "f1": {
+          "value": 0.6625258799171843,
+          "ci95_low": 0.6415390725960505,
+          "ci95_high": 0.684566021933746
+        },
+        "roc_auc": {
+          "value": 0.7514735846910396,
+          "ci95_low": 0.7343409423451777,
+          "ci95_high": 0.7680108009623107
+        },
+        "recall_grade_1": {
+          "value": 0.5087719298245614,
+          "ci95_low": 0.45630916262135923,
+          "ci95_high": 0.5633432671500703
+        },
+        "recall_grade_2": {
+          "value": 0.609105180533752,
+          "ci95_low": 0.5711998071004071,
+          "ci95_high": 0.6475203727689303
+        },
+        "recall_grade_3": {
+          "value": 0.6645569620253164,
+          "ci95_low": 0.589872592295345,
+          "ci95_high": 0.7394438549102836
+        },
+        "recall_grade_4": {
+          "value": 0.6214953271028038,
+          "ci95_low": 0.5581369393687707,
+          "ci95_high": 0.6875
+        }
+      },
+      "predicted_class_counts": {
+        "cataract": 90,
+        "diabetic_retinopathy": 1064,
+        "glaucoma": 1080,
+        "normal": 913
+      },
+      "grade_by_predicted_class": {
+        "0": {
+          "cataract": 34,
+          "diabetic_retinopathy": 264,
+          "glaucoma": 655,
+          "normal": 843
+        },
+        "1": {
+          "cataract": 14,
+          "diabetic_retinopathy": 174,
+          "glaucoma": 135,
+          "normal": 19
+        },
+        "2": {
+          "cataract": 31,
+          "diabetic_retinopathy": 388,
+          "glaucoma": 180,
+          "normal": 38
+        },
+        "3": {
+          "cataract": 0,
+          "diabetic_retinopathy": 105,
+          "glaucoma": 51,
+          "normal": 2
+        },
+        "4": {
+          "cataract": 11,
+          "diabetic_retinopathy": 133,
+          "glaucoma": 59,
+          "normal": 11
+        }
+      },
+      "images_per_grade": {
+        "0": 1796,
+        "1": 342,
+        "2": 637,
+        "3": 158,
+        "4": 214
+      }
+    }
+  }
+}
